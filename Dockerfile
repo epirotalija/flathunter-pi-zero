@@ -1,4 +1,4 @@
-FROM --platform=linux/arm/v6 python:3.11-slim
+FROM --platform=linux/arm/v7 python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
