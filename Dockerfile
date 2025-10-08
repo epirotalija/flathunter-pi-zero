@@ -1,12 +1,12 @@
-FROM python:3.11
+FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 ARG PIP_NO_CACHE_DIR=1
 
-# Install Chromium
+# Install Chromium and git
 RUN apt-get -y update
-RUN apt-get install -y chromium
+RUN apt-get install -y chromium git
 
 # Upgrade pip, install pipenv
 RUN pip install --upgrade pip
