@@ -1,0 +1,20 @@
+[Unit]
+Description=Flathunter Apartment Hunter
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/epi/Desktop/flathunter-pi-zero
+ExecStart=/home/epi/Desktop/flathunter-pi-zero/simple-restart.sh
+Restart=always
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+
+# Environment variables
+Environment=CHROME_BIN=/usr/bin/chromium
+Environment=CHROMEDRIVER_PATH=/usr/bin/chromedriver
+
+[Install]
+WantedBy=multi-user.target
