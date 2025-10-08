@@ -9,16 +9,21 @@ sudo apt update
 
 # Install Python and dependencies
 echo "🐍 Installing Python and dependencies..."
-sudo apt install -y python3 python3-pip python3-venv chromium-browser git
+sudo apt install -y python3 python3-pip python3-venv chromium git
 
 # Create virtual environment
 echo "🔧 Creating Python virtual environment..."
 python3 -m venv venv
 source venv/bin/activate
 
+# Install pipenv and generate requirements.txt
+echo "📚 Installing pipenv and generating requirements..."
+pip install --upgrade pip
+pip install pipenv
+pipenv requirements > requirements.txt
+
 # Install Python packages
 echo "📚 Installing Python packages..."
-pip install --upgrade pip
 pip install -r requirements.txt
 
 # Create startup script
