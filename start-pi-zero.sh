@@ -23,14 +23,14 @@ mkdir -p ./data
 
 # Build and start the container
 echo "🔨 Building Flathunter Docker image for Pi Zero..."
-docker-compose build
+docker compose build
 
 echo "🚀 Starting Flathunter..."
-docker-compose up -d
+docker compose up -d
 
 echo "✅ Flathunter is running in the background!"
-echo "📊 Check logs with: docker-compose logs -f"
-echo "🛑 Stop with: docker-compose down"
+echo "📊 Check logs with: docker compose logs -f"
+echo "🛑 Stop with: docker compose down"
 
 # Show status
-docker-compose ps
+docker compose ps
