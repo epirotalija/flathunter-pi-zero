@@ -3,8 +3,8 @@ services:
     build: 
       context: .
       platforms:
-        - linux/arm64
-    platform: linux/arm64  # For Raspberry Pi Zero
+        - linux/arm/v6
+    platform: linux/arm/v6  # For Raspberry Pi Zero W (ARMv6)
     shm_size: 128M  # Optimized for Pi Zero memory
     command: python flathunt.py
     restart: always
