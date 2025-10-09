@@ -1,137 +1,182 @@
 #!/bin/bash
-# Optimized Flathunter startup script for Pi Zero W
-# Uses aggressive memory-saving Chrome flags to reduce crashes
+# Optimized Flathunter startup script for Pi Zero
+# Handles Chrome timeouts and memory issues
 
-echo "🍓 Starting Flathunter with optimized Chrome settings for Pi Zero..."
+set -e
+
+echo "🍓 Starting Flathunter with optimized settings for Pi Zero..."
 
 # Activate virtual environment
 source venv/bin/activate
 
-# Set Chrome environment variables
-export CHROME_BIN=/usr/bin/chromium
-export CHROMEDRIVER_PATH=/usr/bin/chromedriver
+# Clean up any existing Chrome processes
+echo "🧹 Cleaning up existing Chrome processes..."
+sudo pkill -f chromium || true
+sudo pkill -f chromedriver || true
+sleep 2
 
-# Clean up any wrong-architecture ChromeDriver
-rm -rf ~/.local/share/undetected_chromedriver/
+# Create a backup of the original chrome_wrapper.py
+if [ ! -f flathunter/chrome_wrapper.py.backup ]; then
+    cp flathunter/chrome_wrapper.py flathunter/chrome_wrapper.py.backup
+    echo "📁 Created backup of chrome_wrapper.py"
+fi
 
 # Get Chrome version
-CHROME_VERSION=$(chromium --version 2>&1 | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1 | cut -d. -f1)
-echo "Detected Chrome version: $CHROME_VERSION"
+CHROME_VERSION=$(chromium --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+echo "🔍 Detected Chrome version: $CHROME_VERSION"
 
-# Create optimized Chrome options
-cat > chrome_options.py << 'EOF'
-import undetected_chromedriver as uc
-from selenium.webdriver.chrome.options import Options
+# Create optimized Chrome options patch
+cat > chrome_patch.py << 'EOF'
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'flathunter'))
 
-def get_optimized_chrome_options():
+# Patch chrome_wrapper.py to use optimized settings
+chrome_wrapper_path = 'flathunter/chrome_wrapper.py'
+
+with open(chrome_wrapper_path, 'r') as f:
+    content = f.read()
+
+# Replace the get_chrome_driver function with optimized version
+optimized_function = '''
+def get_chrome_driver(driver_arguments):
+    """Get Chrome driver with Pi Zero optimizations"""
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+    from selenium.webdriver.chrome.options import Options
+    from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
+    import time
+    
+    # Use system chromedriver
+    service = Service('/usr/bin/chromedriver')
+    
+    # Create optimized Chrome options for Pi Zero
     options = Options()
     
-    # Aggressive memory-saving flags for Pi Zero
-    options.add_argument("--no-sandbox")
-    options.add_argument("--headless")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--disable-background-timer-throttling")
-    options.add_argument("--disable-renderer-backgrounding")
-    options.add_argument("--disable-backgrounding-occluded-windows")
-    options.add_argument("--disable-features=TranslateUI")
-    options.add_argument("--disable-ipc-flooding-protection")
-    options.add_argument("--disable-hang-monitor")
-    options.add_argument("--disable-prompt-on-repost")
-    options.add_argument("--disable-sync")
-    options.add_argument("--disable-web-security")
-    options.add_argument("--disable-features=VizDisplayCompositor")
-    options.add_argument("--disable-extensions")
-    options.add_argument("--disable-plugins")
-    options.add_argument("--disable-images")
-    options.add_argument("--disable-javascript")
-    options.add_argument("--disable-css")
-    options.add_argument("--disable-fonts")
-    options.add_argument("--disable-background-networking")
-    options.add_argument("--disable-default-apps")
-    options.add_argument("--disable-sync")
-    options.add_argument("--disable-translate")
-    options.add_argument("--disable-logging")
-    options.add_argument("--disable-permissions-api")
-    options.add_argument("--disable-presentation-api")
-    options.add_argument("--disable-print-preview")
-    options.add_argument("--disable-speech-api")
-    options.add_argument("--disable-file-system")
-    options.add_argument("--disable-forms")
-    options.add_argument("--disable-geolocation")
-    options.add_argument("--disable-media-stream")
-    options.add_argument("--disable-notifications")
-    options.add_argument("--disable-payment-request")
-    options.add_argument("--disable-speech-synthesis")
-    options.add_argument("--disable-usb")
-    options.add_argument("--disable-webgl")
-    options.add_argument("--disable-webgl2")
-    options.add_argument("--disable-3d-apis")
-    options.add_argument("--disable-accelerated-2d-canvas")
-    options.add_argument("--disable-accelerated-jpeg-decoding")
-    options.add_argument("--disable-accelerated-mjpeg-decode")
-    options.add_argument("--disable-accelerated-video-decode")
-    options.add_argument("--disable-gpu-compositing")
-    options.add_argument("--disable-gpu-rasterization")
-    options.add_argument("--disable-gpu-sandbox")
-    options.add_argument("--disable-software-rasterizer")
-    options.add_argument("--disable-threaded-compositing")
-    options.add_argument("--disable-threaded-scrolling")
-    options.add_argument("--disable-checker-imaging")
-    options.add_argument("--disable-new-tab-first-run")
-    options.add_argument("--disable-background-mode")
-    options.add_argument("--disable-client-side-phishing-detection")
-    options.add_argument("--disable-component-extensions-with-background-pages")
-    options.add_argument("--disable-domain-reliability")
-    options.add_argument("--disable-features=AudioServiceOutOfProcess")
-    options.add_argument("--disable-features=MediaRouter")
-    options.add_argument("--disable-features=TranslateUI")
-    options.add_argument("--disable-features=VizDisplayCompositor")
-    options.add_argument("--disable-ipc-flooding-protection")
-    options.add_argument("--disable-hang-monitor")
-    options.add_argument("--disable-prompt-on-repost")
-    options.add_argument("--disable-sync")
-    options.add_argument("--disable-web-security")
-    options.add_argument("--disable-features=VizDisplayCompositor")
+    # Essential headless mode
+    options.add_argument('--headless')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
     
-    # Memory limits
-    options.add_argument("--memory-pressure-off")
-    options.add_argument("--max_old_space_size=64")
-    options.add_argument("--js-flags=--max-old-space-size=64")
+    # Memory optimizations
+    options.add_argument('--memory-pressure-off')
+    options.add_argument('--max_old_space_size=128')
+    options.add_argument('--disable-background-timer-throttling')
+    options.add_argument('--disable-backgrounding-occluded-windows')
+    options.add_argument('--disable-renderer-backgrounding')
+    options.add_argument('--disable-features=TranslateUI')
+    options.add_argument('--disable-ipc-flooding-protection')
     
-    # Window size (smaller = less memory)
-    options.add_argument("--window-size=800,600")
+    # Performance optimizations
+    options.add_argument('--disable-extensions')
+    options.add_argument('--disable-plugins')
+    options.add_argument('--disable-images')
+    options.add_argument('--disable-javascript')
+    options.add_argument('--disable-gpu')
+    options.add_argument('--disable-software-rasterizer')
+    options.add_argument('--disable-background-networking')
+    options.add_argument('--disable-default-apps')
+    options.add_argument('--disable-sync')
+    options.add_argument('--disable-translate')
+    options.add_argument('--hide-scrollbars')
+    options.add_argument('--mute-audio')
+    options.add_argument('--no-first-run')
+    options.add_argument('--disable-logging')
+    options.add_argument('--disable-permissions-api')
+    options.add_argument('--disable-presentation-api')
+    options.add_argument('--disable-print-preview')
+    options.add_argument('--disable-speech-api')
+    options.add_argument('--disable-file-system')
+    options.add_argument('--disable-web-security')
+    options.add_argument('--disable-features=VizDisplayCompositor')
     
-    # Process limits
-    options.add_argument("--single-process")
-    options.add_argument("--no-zygote")
-    options.add_argument("--disable-zygote")
+    # Network optimizations
+    options.add_argument('--aggressive-cache-discard')
+    options.add_argument('--disable-background-downloads')
+    options.add_argument('--disable-client-side-phishing-detection')
+    options.add_argument('--disable-component-extensions-with-background-pages')
+    options.add_argument('--disable-domain-reliability')
+    options.add_argument('--disable-hang-monitor')
+    options.add_argument('--disable-prompt-on-repost')
+    options.add_argument('--disable-web-resources')
     
-    return options
+    # Timeout optimizations
+    options.add_argument('--timeout=300')
+    options.add_argument('--page-load-strategy=eager')
+    
+    # Add custom driver arguments
+    for arg in driver_arguments:
+        options.add_argument(arg)
+    
+    # Set capabilities for better performance
+    caps = DesiredCapabilities.CHROME
+    caps['goog:chromeOptions'] = {
+        'args': options.arguments,
+        'prefs': {
+            'profile.default_content_setting_values': {
+                'images': 2,  # Block images
+                'javascript': 2,  # Block JavaScript
+                'plugins': 2,  # Block plugins
+                'popups': 2,  # Block popups
+                'geolocation': 2,  # Block geolocation
+                'notifications': 2,  # Block notifications
+                'media_stream': 2,  # Block media stream
+            }
+        }
+    }
+    
+    # Increase timeouts
+    service.start_error_message = "ChromeDriver failed to start"
+    
+    try:
+        print("🚀 Starting Chrome with optimized settings...")
+        driver = webdriver.Chrome(service=service, options=options)
+        
+        # Set timeouts
+        driver.set_page_load_timeout(300)  # 5 minutes
+        driver.implicitly_wait(30)  # 30 seconds
+        
+        print("✅ Chrome started successfully!")
+        return driver
+        
+    except Exception as e:
+        print(f"❌ Failed to start Chrome: {e}")
+        raise ChromeNotFound()
+'''
+
+# Find and replace the get_chrome_driver function
+import re
+pattern = r'def get_chrome_driver\(driver_arguments\):.*?(?=\n\ndef|\nclass|\Z)'
+new_content = re.sub(pattern, optimized_function, content, flags=re.DOTALL)
+
+with open(chrome_wrapper_path, 'w') as f:
+    f.write(new_content)
+
+print("✅ Patched chrome_wrapper.py with Pi Zero optimizations")
 EOF
 
-# Patch undetected_chromedriver to use optimized options
-python3 << EOF
-import sys
-sys.path.insert(0, '.')
+# Apply the patch
+python3 chrome_patch.py
 
-# Monkey patch undetected_chromedriver
-import undetected_chromedriver as uc
-from chrome_options import get_optimized_chrome_options
+# Clean up patch file
+rm chrome_patch.py
 
-# Override the Chrome options
-original_init = uc.Chrome.__init__
+# Set environment variables for better performance
+export MALLOC_ARENA_MAX=2
+export MALLOC_MMAP_THRESHOLD_=131072
+export MALLOC_TRIM_THRESHOLD_=131072
+export MALLOC_TOP_PAD_=131072
+export MALLOC_MMAP_MAX_=65536
 
-def patched_chrome_init(self, *args, **kwargs):
-    # Use our optimized options
-    kwargs['options'] = get_optimized_chrome_options()
-    return original_init(self, *args, **kwargs)
+# Run Flathunter with timeout protection
+echo "🏠 Starting Flathunter..."
+timeout 1800 python3 flathunt.py || {
+    echo "⏰ Flathunter timed out after 30 minutes"
+    exit 1
+}
 
-uc.Chrome.__init__ = patched_chrome_init
-
-# Run Flathunter
-import subprocess
-subprocess.run(['python', 'flathunt.py', '--config', 'config.yaml'])
-EOF
-
-echo "✅ Flathunter completed with optimized Chrome settings!"
+# Restore original file
+if [ -f flathunter/chrome_wrapper.py.backup ]; then
+    cp flathunter/chrome_wrapper.py.backup flathunter/chrome_wrapper.py
+    echo "✅ Flathunter completed and original file restored!"
+fi
